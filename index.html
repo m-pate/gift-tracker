@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gift tracker</title>
+<meta name="description" content="A shared gift tracker for holidays, birthdays and other occasions.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a15);--card:light-dark(#f4f1ea,#16271f);--ink:light-dark(#17211c,#eef3ee);--dim:light-dark(#5b665f,#a3b3a9);--line:light-dark(#dcd8cc,#2b4035);--band:#12432f;--red:light-dark(#c8102e,#ff5a6e);--gold:#e9b949;--ok:light-dark(#12613f,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-kind=birthday]{--band:#7a1f4b}body[data-kind=other]{--band:#173a5e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:26px max(5vw,16px) 18px;position:relative}
+header::before{content:"";position:absolute;inset:0 0 auto 0;height:14px;background:radial-gradient(circle at 50% 0,var(--gold) 5px,transparent 6px) 0 0/44px 14px,radial-gradient(circle at 50% 0,#ff5a6e 5px,transparent 6px) 22px 0/44px 14px}
+header .in,main{max-width:1240px;margin:auto}
+header small{font-size:14px;opacity:.85}
+h1{font:400 clamp(32px,7vw,46px)/1.05 "DM Serif Display",Georgia,serif;margin:6px 0 2px}
+#count{font-size:17px;margin:0;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline}
+#count b{font:400 30px/1 "DM Serif Display",Georgia,serif;color:var(--gold);margin-right:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{background:#ffffff1f;color:#fff;border:1.5px solid #ffffff66;border-radius:22px;padding:8px 14px;min-height:44px;font-weight:600}
+.chips button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+main{padding:14px max(5vw,16px)}
+#quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#quick>input{flex:1 1 240px}#quick select{flex:1 1 120px;width:auto}#quick button{flex:none}
+.combo{position:relative;flex:1 1 140px}
+@media(max-width:640px){#quick>#q-title{order:1;flex:1 1 180px}#q-add{order:2}.combo{order:3}#q-need{order:4}#quick #q-event{order:5;flex:1 1 100%}}
+#q-list{position:absolute;z-index:6;left:0;right:0;top:100%;margin-top:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 6px 18px #0004;max-height:264px;overflow-y:auto}
+#q-list li{padding:10px 12px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+#q-list li[aria-selected=true]{background:var(--band);color:#fff}
+#q-list small{font-size:13px;opacity:.75}
+.stats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.stats button{background:var(--card);border:2px solid transparent;border-radius:12px;padding:8px 2px;min-height:58px;display:grid;justify-items:center;line-height:1.1}
+.stats b{font:400 24px/1 "DM Serif Display",Georgia,serif}
+.stats span{font-size:13px;color:var(--dim)}
+.stats button[aria-pressed=true]{border-color:var(--red)}
+.stats button[aria-pressed=true] b{color:var(--red)}
+@media(max-width:640px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+h2{font:400 24px/1.1 "DM Serif Display",Georgia,serif;margin:22px 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+h2 small,h3 small{font:400 14px "Nunito Sans",sans-serif;color:var(--dim)}
+h2 .add{margin-left:auto;font:600 14px "Nunito Sans",sans-serif;min-height:36px;padding:4px 12px;align-self:center}
+h3{font-size:14px;margin:12px 0 2px;color:var(--dim);font-weight:800}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.rt{flex:1;text-align:left;background:none;border:0;padding:8px 0;min-height:44px;display:grid}
+.rt b{font-weight:600;overflow-wrap:anywhere}
+.rt small{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.row.idea .rt b{font-weight:400;font-style:italic}
+.row.other .rt b{font-weight:400}
+.row.idea .ra{gap:4px}.row.idea .pill{padding:6px 8px;font-size:13px}
+@media(max-width:640px){.row.idea{flex-wrap:wrap;gap:0 8px;padding-bottom:8px}.row.idea .rt{flex:1 1 100%;min-height:36px;padding-bottom:4px}.row.idea .ra{flex:1 1 100%}.row.idea .ra .pill{flex:1 1 auto}}
+.ra{display:flex;gap:6px;flex:none;align-items:center}
+.pill{border:1.5px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 11px;min-height:40px;font-size:14px;font-weight:600;white-space:nowrap}
+.pill.go{border-color:var(--red);color:var(--red)}
+.pill.done{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.pill[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.tog{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.gbs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.pill.gb{font-weight:400;min-height:36px;padding:4px 11px}
+.pill.need{border-color:var(--red);color:var(--red);min-height:36px;padding:4px 11px}
+.kid p.lock{margin:2px 0 0;font-size:14px}
+.tag{font-size:13px;color:var(--dim);white-space:nowrap}
+.lock{color:var(--red);font-weight:800}
+a{color:var(--red)}
+.empty{background:var(--card);border-radius:16px;padding:22px;margin-top:10px}
+.empty p{margin:0 0 12px}
+.btn{background:var(--red);color:light-dark(#fff,#1a0a0d);border:0;border-radius:24px;padding:11px 18px;min-height:44px;font-weight:800}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:none;color:var(--red);border:1.5px solid var(--red)}
+nav{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--band);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;max-width:160px;background:none;border:0;color:#fff;opacity:.7;min-height:60px;font-weight:600;font-size:14px;border-top:4px solid transparent}
+nav button[aria-current=true]{opacity:1;border-top-color:var(--gold)}
+nav #fab{flex:none;opacity:1;align-self:center;min-height:46px;margin:0 4px;padding:0 16px;border:0;border-radius:24px;background:var(--red);color:light-dark(#fff,#1a0a0d);font-weight:800;font-size:15px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.kids{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);align-items:start}
+.kid{background:var(--card);border-radius:14px;padding:12px}
+.kid h2{margin:0}
+.kid.wide{margin-top:10px}
+.kid li{padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+.kid li button{background:none;border:0;padding:4px 0;text-align:left;width:100%;min-height:36px}
+.kid li small{display:block;font-size:13px;color:var(--dim)}
+.bars{margin:6px 0 16px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:8px;align-items:center;margin:5px 0;font-size:15px}
+.bar i{display:block;height:16px;background:var(--red);border-radius:8px;min-width:3px}
+.bar i.g{background:var(--gold)}
+.date{display:flex;gap:10px;align-items:baseline;margin:20px 0 2px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.date b{font:400 22px "DM Serif Display",Georgia,serif}
+.date .soon{color:var(--red);font-weight:800}
+.set{display:grid;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.set.ev{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.set.pp{grid-template-columns:minmax(0,1fr) auto}
+.set .acts{grid-column:1/-1;display:flex;gap:8px 18px;flex-wrap:wrap}
+form.set{background:var(--card);border:0;border-radius:14px;padding:10px 12px;margin:6px 0}
+input[type=text],input[type=date],input[type=number],input[type=url],input[type=search],select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:44px;font-size:16px}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px}
+label.ck input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.note{font-size:14px;color:var(--dim)}
+body.gated #quick,body.gated #view,body.gated nav{display:none}
+#gate .empty{max-width:520px;margin:10px auto;display:grid;gap:12px}#gate h2{margin:0}#gate p{margin:0}
+#banner{background:var(--gold);color:#201a05;padding:10px max(5vw,16px);font-size:15px}
+.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet form{position:relative;background:var(--bg);width:100%;max-width:560px;max-height:94%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 18px 0;display:grid;gap:12px}
+@media(min-width:700px){.sheet{align-items:center}.sheet form{border-radius:20px}}
+.sheet h2{margin:0;padding:8px 90px 8px 0;outline:0}
+.sheet .x{position:absolute;top:12px;right:14px}
+.f>span,.f>legend{display:block;font-size:14px;font-weight:800;margin-bottom:4px;padding:0}
+fieldset{border:0;margin:0;padding:0}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg label{flex:1;text-align:center;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:4px;font-size:14px;font-weight:600;line-height:1.15}
+.seg input:checked+span{background:var(--band);color:#fff}
+@media(max-width:420px){.seg span{font-size:13px;padding:4px 2px}}
+.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:-3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.end{position:sticky;bottom:0;z-index:1;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 16px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.end .r{display:flex;gap:8px;margin-left:auto}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:84px;z-index:20;background:var(--ink);color:var(--bg);border-radius:24px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;max-width:92%;font-size:15px}
+#toast button{flex:none;background:none;border:1.5px solid currentColor;color:inherit;border-radius:18px;min-height:36px;padding:4px 12px;font-weight:800}
+[hidden]{display:none!important}
+</style>
+</head>
+<body data-kind="christmas" class="gated">
+<div id="app">
+<header><div class="in">
+  <small>Gift tracker</small>
+  <h1 id="title">Gift tracker</h1>
+  <p id="count"></p>
+  <div class="chips" id="evs" role="group" aria-label="Occasions to show"></div>
+</div></header>
+<div id="banner" hidden></div>
+<main>
+  <div id="gate"><p class="note">Loading…</p></div>
+  <form id="quick" autocomplete="off" hidden>
+    <input type="text" id="q-title" aria-label="Quick add a gift idea" placeholder="Quick add an idea, then Enter" enterkeyhint="done" autocapitalize="sentences">
+    <div class="combo"><input type="text" id="q-who" role="combobox" aria-label="For who? Type to search" aria-autocomplete="list" aria-expanded="false" aria-controls="q-list" placeholder="For who?" autocapitalize="words" enterkeyhint="done"><ul id="q-list" role="listbox" aria-label="People" hidden></ul></div>
+    <select id="q-event" aria-label="Occasion" hidden></select>
+    <button class="btn" id="q-add">Add</button>
+    <button type="button" class="btn ghost" id="q-need" data-a="need" title="No idea yet? Mark this person as needing a gift">Needs a gift</button>
+  </form>
+  <div id="view"><p class="note">Loading your gifts…</p></div>
+</main>
+<nav aria-label="Views">
+  <button data-tab="gifts">Gifts</button><button data-tab="kids">Kids</button><button id="fab" data-a="new" title="Add a gift (press N)" hidden>+ Add</button><button data-tab="dates">Dates</button><button data-tab="past">Past</button><button data-tab="setup">Setup</button>
+</nav>
+</div>
+
+<div id="sheet" class="sheet" hidden><form id="gform" autocomplete="off">
+  <h2 id="g-h" tabindex="-1">Add gift</h2>
+  <label class="f"><span>What is it?</span><input type="text" id="g-title" required placeholder="Gift or idea" enterkeyhint="done" autocapitalize="sentences"></label>
+  <div class="two">
+    <label class="f"><span>For</span><select id="g-person"></select></label>
+    <label class="f"><span>Occasion</span><select id="g-event"></select></label>
+  </div>
+  <div id="g-newwrap" hidden>
+    <label class="f"><span>New person's name</span><input type="text" id="g-newperson" autocapitalize="words" enterkeyhint="done"></label>
+    <label class="ck"><input type="checkbox" id="g-newkid"> One of our kids</label>
+    <label class="ck" id="g-newhidewrap"><input type="checkbox" id="g-newhide"> Hide their gifts from everyone else</label>
+  </div>
+  <p class="note" id="g-hidenote" hidden>Only you can see gifts for this person.</p>
+  <fieldset class="f"><legend>Status</legend><div class="seg">
+    <label><input type="radio" name="st" id="g-st-idea" value="idea" checked><span>Idea</span></label>
+    <label><input type="radio" name="st" id="g-st-tobuy" value="tobuy"><span>To buy</span></label>
+    <label><input type="radio" name="st" id="g-st-ordered" value="ordered"><span>Ordered</span></label>
+    <label><input type="radio" name="st" id="g-st-have" value="have"><span>Have it</span></label>
+    <label><input type="radio" name="st" id="g-st-other" value="other"><span>Someone else is giving</span></label>
+  </div></fieldset>
+  <label class="f" id="g-giverwrap" hidden><span>Who is giving it?</span><input type="text" id="g-giver" list="givers" placeholder="Grandma, Aunt…" autocapitalize="words" enterkeyhint="done"><datalist id="givers"></datalist></label>
+  <fieldset class="f" id="g-fromwrap" hidden><legend>From</legend><div class="seg">
+    <label><input type="radio" name="fr" id="g-fr-us" value="us" checked><span>Us</span></label>
+    <label><input type="radio" name="fr" id="g-fr-sw" value="santa-wrapped"><span>Santa, wrapped</span></label>
+    <label><input type="radio" name="fr" id="g-fr-su" value="santa-unwrapped"><span>Santa, unwrapped</span></label>
+    <label><input type="radio" name="fr" id="g-fr-ss" value="santa-stocking"><span>Santa, stocking</span></label>
+  </div></fieldset>
+  <label class="ck" id="g-wrapwrap" hidden><input type="checkbox" id="g-wrapped"> Wrapped</label>
+  <div class="two">
+    <label class="f" id="g-needwrap"><span>Give by (all their gifts)</span><input type="date" id="g-need"></label>
+    <label class="f"><span>Price</span><input type="number" id="g-price" min="0" step="0.01" inputmode="decimal" placeholder="0.00" enterkeyhint="done"></label>
+  </div>
+  <label class="f"><span>Link</span><input type="url" id="g-link" placeholder="https://" enterkeyhint="done"></label>
+  <label class="f"><span>Notes</span><textarea id="g-notes" rows="2" placeholder="Size, colour, where it's hidden…"></textarea></label>
+  <div class="end"><button type="button" class="btn warn" id="g-del" data-a="del" hidden>Delete</button>
+    <div class="r"><button type="button" class="btn ghost" id="g-more" data-a="more">Save and add another</button><button class="btn" id="g-save">Save</button></div></div>
+  <button type="button" class="btn ghost x" id="g-close" data-a="close">Close</button>
+</form></div>
+<div id="dsheet" class="sheet" hidden><form id="dform">
+  <h2 id="d-h" tabindex="-1">Give-by date</h2>
+  <p id="d-who"></p>
+  <label class="f"><span>Last day to give it</span><input type="date" id="d-date"></label>
+  <div class="end"><button type="button" class="btn ghost" id="d-clear" data-a="dclear">Use the occasion date</button><div class="r"><button class="btn" id="d-save">Save</button></div></div>
+  <button type="button" class="btn ghost x" id="d-close" data-a="dclose">Close</button>
+</form></div>
+<div id="osheet" class="sheet" hidden><form id="oform" autocomplete="off">
+  <h2 id="o-h" tabindex="-1">Who is giving it?</h2>
+  <p id="o-what"></p>
+  <div class="gbs" id="o-chips"></div>
+  <label class="f"><span>Name</span><input type="text" id="o-giver" list="givers" placeholder="Grandma, Aunt…" autocapitalize="words" enterkeyhint="done"></label>
+  <div class="end"><div class="r"><button class="btn" id="o-save">Save</button></div></div>
+  <button type="button" class="btn ghost x" id="o-close" data-a="oclose">Close</button>
+</form></div>
+<div id="toast" role="status" hidden><span id="toast-t"></span><button id="toast-u">Undo</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), view=$('view');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={people:[],events:[],gifts:[],priv:[],prefs:null};
+const ui={tab:'gifts',evs:[],filter:'all',q:'',open:{}};
+let db=null,uid=null,canWrite=true,editing=null,needTouched=false,formDirty=false,again=false,busy=false,dirty=false,loadTimer,dctx=null,opener=null,kindTouched=false;
+try{Object.assign(ui,JSON.parse(localStorage.getItem('gt-ui')||'{}'))}catch(e){}
+ui.open=ui.open||{};ui.kh=ui.kh||{};
+const fixEvs=()=>{ui.evs=Array.isArray(ui.evs)?ui.evs:ui.ev?[ui.ev]:[];delete ui.ev};fixEvs();
+const keep=()=>{try{localStorage.setItem('gt-ui',JSON.stringify({tab:ui.tab,evs:ui.evs,kh:ui.kh}))}catch(e){}};
+const coarse=()=>matchMedia('(pointer:coarse)').matches;
+
+// ---------- helpers
+const pd=s=>{const m=/^(\d+)-(\d+)-(\d+)/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):''};
+const rel=n=>n==null?'':n===0?'today':n===1?'tomorrow':n>0?'in '+n+' days':-n+' days ago';
+const money=n=>n?'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:n%1?2:0}):'';
+const all=()=>S.gifts.concat(S.priv);
+const find=id=>all().find(g=>g.id===id);
+// one built-in recipient for a gift shared by all the kids
+const KIDS={id:'_kids',name:'All the kids',kid:true,group:true};
+const person=id=>id===KIDS.id?KIDS:S.people.find(p=>p.id===id);
+const pname=id=>person(id)?.name||'No one yet';
+const event=id=>S.events.find(e=>e.id===id);
+const active=()=>S.events.filter(e=>!e.archived).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+const people=()=>S.people.slice().sort((a,b)=>(!!b.kid-!!a.kid)||a.name.localeCompare(b.name));
+// everyone a gift can be for: the kids, then All the kids, then everyone else
+const recips=()=>{const ps=people(),n=ps.filter(p=>p.kid).length;return n||all().some(g=>g.person===KIDS.id)?ps.slice(0,n).concat(KIDS,ps.slice(n)):ps};
+const stocking=g=>g.from==='santa'&&g.spot==='stocking';
+const bare=g=>g.from==='santa'&&g.spot==='unwrapped';
+const santa=g=>stocking(g)?'Santa, stocking':bare(g)?'Santa, unwrapped':'Santa, wrapped';
+const cat=g=>g.status==='other'?'others':g.status==='idea'?'idea':g.status==='tobuy'?'buy':g.status==='ordered'?'way':(g.wrapped||stocking(g)||bare(g))?'ready':'wrap';
+const needBy=g=>{const e=event(g.event);return e?(e.needBy?.[g.person]||e.date||''):''};
+const hidden=id=>!!(uid&&person(id)?.hide?.[uid]);
+const ref=g=>g._p?db.collection('data/users/'+uid).doc(g.id):db.collection('gifts').doc(g.id);
+const clean=g=>{const o={};for(const k in g)if(k!=='id'&&k!=='_p'&&g[k]!==undefined)o[k]=g[k];return o};
+// "needs a gift" marks: per person per occasion; kept privately for people whose gifts are hidden
+const isNeeded=(e,pid)=>!!(e.need?.[pid]||S.prefs?.need?.[e.id]?.[pid]);
+const needPairs=()=>{const out=[],gs=all();for(const e of onEvs())for(const q of recips())if(isNeeded(e,q.id)&&!gs.some(g=>g.person===q.id&&g.event===e.id&&g.status!=='idea'))out.push({p:q.id,e:e.id});return out};
+const needShared=(evid,pid,on)=>db.collection('events').doc(evid).update({need:{[pid]:on}});
+const needPriv=(evid,pid,on)=>{const r=db.collection('data/users/'+uid).doc('_prefs'),d={need:{[evid]:{[pid]:on}}};return S.prefs?r.update(d):r.set(d)};
+const setNeed=(evid,pid,on)=>hidden(pid)?needPriv(evid,pid,on):needShared(evid,pid,on);
+// occasions on screen: the selected ones, or every active one when none is selected
+const onEvs=()=>{const act=active(),on=act.filter(e=>ui.evs.includes(e.id));return on.length?on:act};
+const single=()=>{const on=onEvs();return on.length===1?on[0]:null};
+const multi=()=>onEvs().length>1;
+// default occasion for a new gift: the only one on screen, else Christmas, else the next one coming up
+const nextEv=()=>{const on=onEvs(),up=a=>a.find(x=>x.date&&days(x.date)>=0)||a[0];return single()||up(on.filter(e=>e.kind==='christmas'))||up(on)};
+// gifts in scope: those of the occasions on screen, plus anything with no occasion (saved ideas)
+const scope=()=>{const on=new Set(onEvs().map(e=>e.id));return all().filter(g=>{const e=event(g.event);return e?on.has(e.id):true})};
+
+function toast(msg,undo){$('toast-t').textContent=msg;$('toast').hidden=false;$('toast-u').hidden=!undo;$('toast-u').onclick=()=>{$('toast').hidden=true;undo&&undo()};
+  clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,6000)}
+const fail=e=>{console.error(e);toast('Could not save. Check your connection and try again.')};
+async function upd(g,patch,msg){const before={};for(const k in patch)before[k]=g[k]??null;
+  try{await ref(g).update({...patch,ts:Date.now()});msg&&toast(msg,()=>ref(g).update(before).catch(fail))}catch(e){fail(e)}}
+
+// ---------- keeping keyboard focus across redraws
+const A=s=>CSS.escape(s);
+const isField=el=>!!el&&/INPUT|SELECT|TEXTAREA/.test(el.tagName);
+function grab(el=document.activeElement){if(!el||el===document.body||!el.dataset)return null;
+  if(el.id)return{s:'#'+A(el.id)};
+  let s='';for(const k of['a','tab','c','f','v','p','id'])if(el.dataset[k]!=null)s+=`[data-${k}="${A(el.dataset[k])}"]`;
+  return s?{s:(el.closest('nav')?'nav ':el.closest('#view')?'#view ':'')+s,id:el.dataset.id}:null}
+function restore(g,force){const a=document.activeElement;if(!g||(!force&&a&&a!==document.body&&a.isConnected))return;
+  const el=document.querySelector(g.s)||(g.id!=null&&(view.querySelector(`.ra [data-id="${A(g.id)}"]`)||view.querySelector(`.rt[data-id="${A(g.id)}"]`)));
+  el&&el.focus({preventScroll:true})}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;return true}};
+// redraw only the sections that changed, and never one the person is typing in
+function patch(root,html){const t=document.createElement('template');t.innerHTML=html;
+  [...root.childNodes].forEach(c=>c.nodeType!==1&&c.remove());
+  const old=new Map();[...root.children].forEach(c=>c.dataset.k!=null&&!old.has(c.dataset.k)?old.set(c.dataset.k,c):c.remove());
+  const act=document.activeElement;let prev=null,held=false;
+  for(const n of [...t.content.children]){let cur=old.get(n.dataset.k);
+    if(cur){old.delete(n.dataset.k);
+      if(cur.outerHTML!==n.outerHTML){if(isField(act)&&cur.contains(act))held=true;else{cur.replaceWith(n);cur=n}}}
+    else cur=n;
+    const want=prev?prev.nextElementSibling:root.firstElementChild;
+    if(want!==cur)root.insertBefore(cur,want);
+    prev=cur}
+  old.forEach(c=>c.remove());return held}
+
+// ---------- views
+function meta(g,showEv){const a=[];
+  if(g.status==='other')a.push('from '+esc(g.giver||'someone else'));
+  else if(person(g.person)?.kid||g.from==='santa')a.push(g.from==='santa'?santa(g):'From us');
+  if(g.price)a.push(esc(money(+g.price)));
+  if(showEv&&event(g.event))a.push(esc(event(g.event).name));
+  if(!event(g.event)&&g.status==='idea')a.push(g.carried?'saved from '+esc(g.carried):'saved idea');
+  if(g._p)a.push('<span class="lock">only you</span>');
+  if(g.notes)a.push(esc(g.notes));
+  return a.join(' · ')}
+function acts(g){const c=cat(g),b=(v,t,k='go')=>`<button class="pill ${k}" data-a="q" data-v="${v}" data-id="${esc(g.id)}">${t}</button>`;
+  if(!canWrite)return `<span class="tag">${{idea:'Idea',buy:'To buy',way:'Ordered',wrap:'To wrap',ready:'Ready',others:''}[c]}</span>`;
+  return c==='idea'?b('tobuy','To buy')+b('ordered','Ordered')+b('have','Got it')+b('other','Someone else'):c==='buy'?b('ordered','Ordered')+b('have','Got it'):c==='way'?b('have','Arrived'):c==='wrap'?b('wrapped','Wrapped'):c==='ready'?(g.wrapped?b('unwrap','Wrapped','done'):`<span class="tag">${stocking(g)?'In stocking':'Stays unwrapped'}</span>`):''}
+const row=(g,showEv)=>`<li class="row ${g.status==='idea'?'idea':g.status==='other'?'other':''}"><button class="rt" data-a="edit" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${meta(g,showEv)}</small></button><div class="ra">${/^https:\/\//.test(g.link||'')?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Link</a>`:''}${acts(g)}</div></li>`;
+const order={buy:0,wrap:1,way:2,ready:3,idea:4,others:5};
+const sortG=a=>a.sort((x,y)=>order[cat(x)]-order[cat(y)]||x.title.localeCompare(y.title));
+const gbs=(p,gs,np)=>{if(!p.id)return '';const evs=[...new Set(gs.map(g=>g.event).concat(np.map(x=>x.e)))].map(event).filter(Boolean);if(!evs.length)return '';
+  return `<div class="gbs">${np.map(x=>{const t='Needs a gift'+(multi()?' for '+esc(event(x.e).name):'');
+    return canWrite?`<button class="pill need" data-a="unneed" data-id="${esc(x.e)}" data-p="${esc(p.id)}" aria-label="${t}. Remove this mark">${t} <span aria-hidden="true">×</span></button>`:`<span class="lock">${t}</span>`}).join('')}${evs.map(e=>{const d=e.needBy?.[p.id]||e.date,t=(multi()?esc(e.name)+': ':'Give by ')+(d?esc(fd(d)):'set a date');
+    return canWrite?`<button class="pill gb" data-a="gb" data-id="${esc(e.id)}" data-p="${esc(p.id)}">${t}</button>`:`<span class="tag">${t}</span>`}).join('')}</div>`};
+// full: the Gifts tab, with give-by buttons and an add button per person; pairs: people still needing a gift
+const byPerson=(gs,showEv,full,pairs=[])=>recips().concat([{id:'',name:'No one yet'}]).map(p=>{const mine=gs.filter(g=>(person(g.person)?.id||'')===p.id),np=pairs.filter(x=>x.p===p.id);if(!mine.length&&!np.length)return '';
+  const got=mine.filter(g=>g.status==='ordered'||g.status==='have'),spent=got.reduce((s,g)=>s+(+g.price||0),0),h=full?'h2':'h3';
+  return `<section data-k="p-${esc(p.id)}"><${h}>${esc(p.name)} <small>${got.length} bought${spent?' · '+esc(money(spent)):''}${!full&&np.length?' · <span class="lock">needs a gift</span>':''}${hidden(p.id)?' · <span class="lock">hidden from others</span>':''}</small>${full&&canWrite&&p.id?`<button class="pill add" data-a="newfor" data-id="${esc(p.id)}" aria-label="Add a gift for ${esc(p.name)}">+ Add</button>`:''}</${h}>${full?gbs(p,mine,np):''}<ul>${sortG(mine).map(g=>row(g,showEv)).join('')}</ul></section>`}).join('');
+
+function vGifts(){
+  if(!S.events.length&&!all().length&&!S.people.length)return `<div class="empty" data-k="empty"><h2>Start your list</h2><p>Add an occasion, then add gifts. You can add people as you go.</p><button class="btn" data-a="startx">Start Christmas ${today().getFullYear()}</button> <button class="btn ghost" data-tab="setup">Set up another occasion</button></div>`;
+  const gs=scope(),n=k=>gs.filter(g=>cat(g)===k).length,pairs=needPairs();
+  const st=[['all','All',gs.length],['need','Need a gift',pairs.length],['idea','Ideas',n('idea')],['buy','To buy',n('buy')],['way','On the way',n('way')],['wrap','To wrap',n('wrap')],['ready','Ready',n('ready')],['others','From others',n('others')]];
+  const f=ui.filter,shown=f==='all'?gs:f==='need'?gs.filter(g=>g.status==='idea'&&pairs.some(x=>x.p===g.person&&x.e===g.event)):gs.filter(g=>cat(g)===f);
+  return `<div class="stats" data-k="stats">${st.map(([k,l,c])=>`<button data-a="filter" data-v="${k}" aria-pressed="${ui.filter===k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div>`+
+    (byPerson(shown,multi(),true,f==='all'||f==='need'?pairs:[])||`<div class="empty" data-k="none"><p>${f==='need'?'Nobody is waiting on a gift. To mark someone, pick them above and press “Needs a gift”.':gs.length?'Nothing in this group.':'No gifts here yet. Type one in the box above and press Enter.'}</p></div>`)}
+
+function vKids(){const kids=people().filter(p=>p.kid);
+  if(!kids.length)return `<div class="empty" data-k="empty"><p>No kids marked yet. In Setup, tick “Kid” next to a person to compare them here.</p><button class="btn ghost" data-tab="setup">Open Setup</button></div>`;
+  const gs=scope(),pairs=needPairs(),own=g=>g.status==='ordered'||g.status==='have',plan=g=>own(g)||g.status==='tobuy';
+  const secs=[['Santa, unwrapped',g=>plan(g)&&bare(g)],['Santa, wrapped',g=>plan(g)&&g.from==='santa'&&!stocking(g)&&!bare(g)],['Santa, stocking',g=>plan(g)&&stocking(g)],['From us',g=>plan(g)&&g.from!=='santa'],['From others',g=>g.status==='other','others'],['Ideas, not bought',g=>g.status==='idea','ideas']].filter(x=>!ui.kh[x[2]]);
+  const stat=k=>{const m=gs.filter(g=>g.person===k.id);return{k,m,n:m.filter(own).length,sp:m.filter(own).reduce((s,g)=>s+(+g.price||0),0)}};
+  // the shared gifts get a full-width card under the columns, so the kids stay side by side
+  const grp=stat(KIDS),d=kids.map(stat),bars=grp.m.length?d.concat(grp):d;
+  const card=(x,wide)=>`<section class="kid${wide?' wide':''}"${wide?' data-k="group"':''}><h2>${esc(x.k.name)}${canWrite?`<button class="pill add" data-a="newfor" data-id="${esc(x.k.id)}" aria-label="Add a gift for ${esc(x.k.name)}">+ Add</button>`:''}</h2>${pairs.some(q=>q.p===x.k.id)?'<p class="lock">Needs a gift</p>':''}${secs.map(([t,f])=>{const l=x.m.filter(f);return wide&&!l.length?'':`<h3>${t} <small>${l.length}</small></h3><ul>${l.map(g=>`<li><button data-a="edit" data-id="${esc(g.id)}">${esc(g.title)}<small>${[multi()?esc(event(g.event)?.name||''):'',g.status==='other'?esc(g.giver||''):'',g.status==='tobuy'?'to buy':'',g.status==='ordered'?'on the way':'',cat(g)==='wrap'?'to wrap':'',esc(money(+g.price)),g._p?'only you':''].filter(Boolean).join(' · ')}</small></button></li>`).join('')||'<li class="note">None</li>'}</ul>`}).join('')||(wide?'<p class="note">Nothing shared yet. Use “+ Add” for a gift that is for all the kids together.</p>':'')}</section>`;
+  const mn=Math.max(1,...bars.map(x=>x.n)),ms=Math.max(1,...bars.map(x=>x.sp));
+  return `<section data-k="bars"><h2>Bought so far</h2><div class="bars">${bars.map(x=>`<div class="bar"><span>${esc(x.k.name)}</span><i style="width:${x.n/mn*100}%"></i><b>${x.n} ${x.n===1?'gift':'gifts'}</b></div><div class="bar"><span></span><i class="g" style="width:${x.sp/ms*100}%"></i><b>${esc(money(x.sp)||'$0')}</b></div>`).join('')}</div></section>
+  <div class="tog" data-k="tog"><span class="note">Also show</span>${[['ideas','Ideas'],['others','Gifts from others']].map(([k,l])=>`<button class="pill" data-a="ktog" data-v="${k}" aria-pressed="${!ui.kh[k]}">${l}</button>`).join('')}</div>
+  <div class="scroll" data-k="kids"><div class="kids">${d.map(x=>card(x)).join('')}</div></div>
+  ${card(grp,true)}`}
+
+function vDates(){const gs=scope().filter(g=>g.status!=='other'&&event(g.event)),by={},pb={};
+  gs.forEach(g=>(by[needBy(g)||'zz']??=[]).push(g));
+  needPairs().forEach(x=>{const e=event(x.e);(pb[e.needBy?.[x.p]||e.date||'zz']??=[]).push(x)});
+  const keys=[...new Set(Object.keys(by).concat(Object.keys(pb)))].sort();
+  if(!keys.length)return `<div class="empty" data-k="empty"><p>Give-by dates show here once gifts have an occasion. Set a date per person from the Gifts tab.</p></div>`;
+  return keys.map(k=>{const n=days(k),open=(by[k]||[]).filter(g=>cat(g)!=='ready').length+(pb[k]||[]).length;
+    return `<section data-k="d-${k}"><div class="date"><b>${k==='zz'?'No date':esc(fd(k))}</b><span class="${n!=null&&n<=3?'soon':''}">${esc(rel(n))}</span><span class="note">${open?open+' not ready':'all ready'}</span></div>${byPerson(by[k]||[],multi(),false,pb[k]||[])}</section>`}).join('')}
+
+function vPast(){return `<label class="f" data-k="q"><span class="note">Search past gifts</span><input type="search" id="past-q" placeholder="Person or gift" enterkeyhint="search"></label><div id="past-list" data-k="list">${pastList()}</div>`}
+function pastList(){const arch=S.events.filter(e=>e.archived).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),q=ui.q.trim().toLowerCase();
+  if(!arch.length)return `<div class="empty"><p>Archived occasions appear here. Archive one from Setup when it is over; unbought ideas stay on your list as saved ideas.</p></div>`;
+  return arch.map(e=>{let gs=all().filter(g=>g.event===e.id);if(q)gs=gs.filter(g=>(g.title+' '+pname(g.person)+' '+(g.giver||'')).toLowerCase().includes(q));
+    if(q&&!gs.length)return '';const op=q||ui.open[e.id];
+    return `<h2><button class="pill" data-a="openev" data-id="${esc(e.id)}" aria-expanded="${!!op}">${esc(e.name)} · ${gs.length} ${gs.length===1?'gift':'gifts'}</button></h2>${op?byPerson(gs):''}`}).join('')||'<p class="note">No matches.</p>'}
+
+function vSetup(){const dis=canWrite?'':'disabled',hd=uid&&canWrite?'':'disabled';
+  const hh=H?`<h2 data-k="hh">${esc(H.name||'Household')}</h2>
+  <div data-k="hhm">${(H.members||[]).map(m=>`<div class="set pp"><span>${esc(m.email||'Member')}${m.user_id===uid?' (you)':''}</span><span class="tag">${m.role==='owner'?'Owner':'Member'}</span></div>`).join('')}${(H.invites||[]).map(i=>`<div class="set pp"><span>${esc(i.email)}</span><button class="pill" data-a="uninvite" data-id="${esc(i.email)}">Cancel invite</button><div class="acts"><span class="note">Invited. They join when they sign in with this email.</span></div></div>`).join('')}</div>
+  <form class="set pp" data-k="invite" data-form="invite" autocomplete="off"><input type="email" id="inv-email" aria-label="Email to invite" placeholder="Invite someone by email" enterkeyhint="done"><button class="pill go">Invite</button></form>
+  <p class="note" data-k="hhn">Invited people see everything here except gifts for people someone has hidden. Send them this page's address; no email is sent for you.</p>
+  <div data-k="out"><button class="pill" data-a="signout">Sign out</button> <span class="note">${esc(me||'')}</span></div>`:'';
+  return hh+`<h2 data-k="hp">People</h2>
+  <form class="set pp" data-k="addp" data-form="addp" autocomplete="off"><input type="text" id="np-name" aria-label="New person's name" placeholder="Add a person, then Enter" autocapitalize="words" enterkeyhint="done" ${dis}><button class="pill go" ${dis}>Add</button><div class="acts"><label class="ck"><input type="checkbox" id="np-kid" ${dis}> Kid</label><label class="ck"><input type="checkbox" id="np-hide" ${hd}> Hide gifts from others</label></div></form>
+  ${people().map(p=>`<div class="set pp" data-k="pp-${esc(p.id)}"><input type="text" aria-label="Name" value="${esc(p.name)}" data-c="people" data-id="${esc(p.id)}" data-f="name" enterkeyhint="done" ${dis}><button class="pill" data-a="rm" data-c="people" data-id="${esc(p.id)}" ${dis}>Remove</button>
+    <div class="acts"><label class="ck"><input type="checkbox" data-c="people" data-id="${esc(p.id)}" data-f="kid" ${p.kid?'checked':''} ${dis}> Kid</label><label class="ck"><input type="checkbox" data-c="people" data-id="${esc(p.id)}" data-f="hide" ${hidden(p.id)?'checked':''} ${hd}> Hide gifts from others</label></div></div>`).join('')}
+  <h2 data-k="ho">Occasions</h2>
+  <form class="set ev" data-k="adde" data-form="adde" autocomplete="off"><input type="text" id="ne-name" aria-label="New occasion name" placeholder="Add an occasion, then Enter" autocapitalize="words" enterkeyhint="done" ${dis}><input type="date" id="ne-date" aria-label="Date" ${dis}><div class="acts"><select id="ne-kind" aria-label="Type" style="width:auto" ${dis}><option value="christmas">Christmas</option><option value="birthday">Birthday</option><option value="other" selected>Other</option></select><button class="pill go" ${dis}>Add</button></div></form>
+  ${S.events.slice().sort((a,b)=>(!!a.archived-!!b.archived)||(a.date||'').localeCompare(b.date||'')).map(e=>`<div class="set ev" data-k="ev-${esc(e.id)}"><input type="text" aria-label="Occasion name" value="${esc(e.name)}" data-c="events" data-id="${esc(e.id)}" data-f="name" enterkeyhint="done" ${dis}><input type="date" aria-label="Date" value="${esc(e.date||'')}" data-c="events" data-id="${esc(e.id)}" data-f="date" ${dis}>
+    <div class="acts"><select aria-label="Type" data-c="events" data-id="${esc(e.id)}" data-f="kind" style="width:auto" ${dis}>${['christmas','birthday','other'].map(k=>`<option value="${k}" ${e.kind===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select>
+    <button class="pill" data-a="arch" data-id="${esc(e.id)}" ${dis}>${e.archived?'Bring back':'Archive'}</button><button class="pill" data-a="rm" data-c="events" data-id="${esc(e.id)}" ${dis}>Remove</button>${e.archived?'<span class="tag">Archived</span>':''}</div></div>`).join('')}
+  <p class="note" data-k="note">Changes to names and dates save when you press Enter or leave the field. Archiving moves an occasion to Past with everything bought or given by others; ideas and to-buy gifts you did not buy stay on your list as saved ideas. When you hide a person's gifts, the gifts you add for them are visible only to you; everyone else still sees the person's name.</p>`}
+
+function head(){const act=active();ui.evs=ui.evs.filter(i=>act.some(e=>e.id===i));const on=onEvs();
+  setHTML($('evs'),act.length>1?`<button data-a="ev" data-id="" aria-pressed="${!ui.evs.length}">All</button>`+act.map(e=>`<button data-a="ev" data-id="${esc(e.id)}" aria-pressed="${ui.evs.includes(e.id)}">${esc(e.name)}</button>`).join(''):'');
+  document.body.dataset.kind=!on.length||on.some(e=>e.kind==='christmas')?'christmas':on[0].kind||'other';
+  $('title').textContent=on.length===1?on[0].name:ui.evs.length?on.length+' occasions':'All occasions';
+  setHTML($('count'),on.filter(e=>e.date&&days(e.date)>=0).slice(0,3).map(e=>{const n=days(e.date);return `<span><b>${n}</b> ${n===1?'day':'days'} until ${esc(e.name)}</span>`}).join(''));
+  // quick add bar
+  const show=ui.tab==='gifts'&&canWrite&&!!db&&S.events.length+S.people.length>0;$('quick').hidden=!show;
+  const qe=$('q-event'),same=qNew&&S.people.find(p=>p.name.toLowerCase()===qNew.toLowerCase());
+  if(same){qPid=same.id;qNew=''}
+  if(qPid&&!person(qPid))qPid='';
+  if(document.activeElement!==qwho){if(!qPid&&!qNew)qPid=people()[0]?.id||'';qShow()}
+  qe.hidden=!multi();
+  if(setHTML(qe,on.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')))qe.value=nextEv()?.id||''}
+function render(){const g=grab();head();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===ui.tab));
+  $('fab').hidden=!canWrite||!db;
+  dirty=patch(view,({gifts:vGifts,kids:vKids,dates:vDates,past:vPast,setup:vSetup}[ui.tab]||vGifts)());
+  const pq=$('past-q');if(pq&&!pq.value&&ui.q&&document.activeElement!==pq)pq.value=ui.q;
+  restore(g)}
+view.addEventListener('focusout',()=>setTimeout(()=>dirty&&render(),50));
+
+// ---------- gift form
+const modal=()=>{$('app').inert=!$('sheet').hidden||!$('dsheet').hidden||!$('osheet').hidden};
+const radio=(n,v)=>{if(v===undefined)return document.querySelector(`#gform input[name=${n}]:checked`)?.value;const r=document.querySelector(`#gform input[name=${n}][value="${v}"]`);if(r)r.checked=true};
+const givers=()=>[...new Set(all().map(x=>x.giver).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const fillGivers=()=>{$('givers').innerHTML=givers().map(x=>`<option value="${esc(x)}">`).join('')};
+function syncForm(){const st=radio('st'),pv=$('g-person').value,kid=pv==='+'?$('g-newkid').checked:!!person(pv)?.kid;
+  $('g-newwrap').hidden=pv!=='+';$('g-giverwrap').hidden=st!=='other';$('g-fromwrap').hidden=!kid||st==='other';
+  $('g-wrapwrap').hidden=st!=='have'||(!$('g-fromwrap').hidden&&/stocking|unwrapped/.test(radio('fr')));
+  const ev=event($('g-event').value);$('g-needwrap').hidden=!ev;
+  $('g-hidenote').hidden=!(pv==='+'?$('g-newhide').checked:hidden(pv));
+  if(!needTouched)$('g-need').value=ev?.needBy?.[pv]||''}
+function openForm(g,draft,preset){if($('sheet').hidden)opener=grab();editing=g||null;needTouched=false;formDirty=!!draft||!!preset?.title;
+  $('g-h').textContent=g?'Edit gift':'Add gift';$('g-del').hidden=!g;$('g-del').textContent='Delete';$('g-more').hidden=!!g;
+  $('g-person').innerHTML=recips().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'<option value="+">+ New person…</option>';
+  const evs=active(),ge=g&&event(g.event);if(ge&&ge.archived)evs.push(ge);
+  $('g-event').innerHTML='<option value="">No occasion (saved idea)</option>'+evs.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  fillGivers();
+  const d=g||{status:'idea',person:qPid,event:nextEv()?.id||'',...preset};
+  $('g-title').value=d.title||'';$('g-person').value=person(d.person)?d.person:(d.person==='+'&&preset?.person==='+'||!S.people.length?'+':people()[0].id);$('g-event').value=event(d.event)?d.event:'';
+  $('g-newperson').value=preset?.newName||'';$('g-newkid').checked=false;$('g-newhide').checked=false;$('g-newhidewrap').hidden=!uid;
+  radio('st',d.status||'idea');radio('fr',d.from==='santa'?(d.spot==='stocking'?'santa-stocking':d.spot==='unwrapped'?'santa-unwrapped':'santa-wrapped'):'us');
+  $('g-giver').value=d.giver||'';$('g-wrapped').checked=!!d.wrapped;$('g-price').value=d.price||'';$('g-link').value=d.link||'';$('g-notes').value=d.notes||'';
+  if(draft)for(const[i,v]of draft){const e=$(i);if(e&&isField(e))e.type==='checkbox'||e.type==='radio'?e.checked=v:e.value=v}
+  syncForm();$('sheet').hidden=false;modal();$('gform').scrollTop=0;
+  // new gifts start in the title; edits on a touch screen start on the heading so the keyboard stays down
+  if(!draft)($('g-person').value==='+'&&d.title?$('g-newperson'):!g||!coarse()?$('g-title'):$('g-h')).focus()}
+const closeForm=()=>{$('sheet').hidden=true;editing=null;modal();restore(opener,true)};
+$('gform').addEventListener('input',()=>formDirty=true);
+$('gform').addEventListener('change',e=>{const i=e.target.id;if(i==='g-need')needTouched=true;if(i==='g-person'||i==='g-event')needTouched=false;syncForm();
+  if(i==='g-person'&&e.target.value==='+')$('g-newperson').focus()});
+$('gform').addEventListener('submit',async e=>{e.preventDefault();const more=again;again=false;if(!db||busy)return;
+  const title=$('g-title').value.trim();if(!title)return $('g-title').focus();busy=true;
+  try{let pid=$('g-person').value,newHide=false;
+    if(pid==='+'){const nm=$('g-newperson').value.trim();if(!nm){$('g-newperson').focus();return}
+      const dup=S.people.find(p=>p.name.toLowerCase()===nm.toLowerCase());
+      if(dup)pid=dup.id;else{const r=db.collection('people').doc(),hide=!!uid&&$('g-newhide').checked;await r.set({name:nm,kid:$('g-newkid').checked,...(hide?{hide:{[uid]:true}}:{})});pid=r.id;newHide=hide}}
+    const st=radio('st'),kid=$('g-fromwrap').hidden?null:radio('fr'),old=editing,evid=$('g-event').value,priv=!!uid&&(newHide||hidden(pid)||!!(old?._p&&old.person===pid));
+    const g={title,person:pid,event:evid,status:st,from:kid&&kid!=='us'?'santa':'us',spot:kid==='santa-stocking'?'stocking':kid==='santa-unwrapped'?'unwrapped':'wrapped',
+      wrapped:st==='have'&&!$('g-wrapwrap').hidden&&$('g-wrapped').checked,giver:st==='other'?$('g-giver').value.trim():'',price:+$('g-price').value||0,link:$('g-link').value.trim(),notes:$('g-notes').value.trim(),
+      carried:old?.carried||'',by:old?.by||uid||'',ts:Date.now()};
+    const id=old?.id||db.collection('gifts').doc().id;
+    await ref({id,_p:priv}).set(g);
+    if(old&&!!old._p!==priv)await ref(old).delete();
+    if(needTouched&&event(evid))await db.collection('events').doc(evid).update({needBy:{[pid]:$('g-need').value}});
+    toast(old?'Saved':`Added ${title} for ${pname(pid)}`);
+    if(more&&!old)setTimeout(()=>openForm(null,null,{person:pid,event:evid,status:st,from:g.from,spot:g.spot,giver:g.giver}),0);else closeForm()}catch(err){fail(err)}finally{busy=false}});
+$('sheet').addEventListener('click',e=>{if(e.target===e.currentTarget&&!formDirty)closeForm()});
+$('dsheet').addEventListener('click',e=>{if(e.target===e.currentTarget)closeD()});
+$('osheet').addEventListener('click',e=>{if(e.target===e.currentTarget)closeO()});
+
+// ---------- quick add, with a type-to-search recipient
+const qwho=$('q-who'),qlist=$('q-list');let qPid='',qNew='',qHi=0,qOpts=[],qTyped=false;
+const qShow=()=>{qwho.value=qNew||person(qPid)?.name||''};
+function qDraw(open){const q=qTyped?qwho.value.trim().toLowerCase():'',ps=recips();
+  const rank=p=>{const n=p.name.toLowerCase();return n.startsWith(q)?0:n.split(/\s+/).some(w=>w.startsWith(q))?1:n.includes(q)?2:9};
+  qOpts=q?ps.filter(p=>rank(p)<9).sort((a,b)=>rank(a)-rank(b)):ps;
+  if(q&&!ps.some(p=>p.name.toLowerCase()===q))qOpts=qOpts.concat({new:1,name:qwho.value.trim()});
+  qHi=Math.max(0,Math.min(qHi,qOpts.length-1));
+  qlist.innerHTML=qOpts.map((o,i)=>`<li role="option" id="q-o${i}" data-i="${i}" aria-selected="${i===qHi}">${o.new?'<small>New person:</small> ':''}${esc(o.name)}</li>`).join('');
+  open=!!open&&qOpts.length>0;qlist.hidden=!open;qwho.setAttribute('aria-expanded',open);
+  if(open){qwho.setAttribute('aria-activedescendant','q-o'+qHi);const li=qlist.children[qHi];if(li)qlist.scrollTop=Math.max(0,Math.min(qlist.scrollTop,li.offsetTop),li.offsetTop+li.offsetHeight-qlist.clientHeight)}
+  else qwho.removeAttribute('aria-activedescendant')}
+function qPick(o){if(!o)return;qPid=o.new?'':o.id;qNew=o.new?o.name:'';qwho.value=o.name;qTyped=false;qDraw(false)}
+// settle whatever was typed: the highlighted match, or the previous person if the box was emptied
+const qCommit=()=>{if(qTyped){if(qwho.value.trim())return qPick(qOpts[qHi]);qTyped=false;qShow()}qDraw(false)};
+qwho.addEventListener('focus',()=>{qTyped=false;qHi=Math.max(0,recips().findIndex(p=>p.id===qPid));qwho.select();qDraw(true)});
+qwho.addEventListener('input',()=>{qTyped=true;qHi=0;qDraw(true)});
+qwho.addEventListener('keydown',e=>{const open=!qlist.hidden,n=qOpts.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(open&&n)qHi=(qHi+(e.key==='ArrowDown'?1:n-1))%n;qDraw(true)}
+  else if(e.key==='Enter'){open&&!qTyped?qPick(qOpts[qHi]):qCommit()}
+  else if(e.key==='Tab')qCommit();
+  else if(e.key==='Escape'&&open){e.stopPropagation();qTyped=false;qShow();qDraw(false)}});
+qwho.addEventListener('blur',()=>setTimeout(()=>document.activeElement!==qwho&&qCommit(),150));
+qlist.addEventListener('mousedown',e=>e.preventDefault());
+qlist.addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;qPick(qOpts[+li.dataset.i]);($('q-title').value.trim()?$('q-add'):$('q-title')).focus()});
+$('quick').addEventListener('submit',async e=>{e.preventDefault();const el=$('q-title'),title=el.value.trim();qCommit();if(!title)return el.focus();if(busy||!db)return;
+  let pid=qPid;
+  if(!person(pid)){const ex=S.people.find(p=>p.name.toLowerCase()===qNew.toLowerCase());
+    if(ex)pid=ex.id;else if(qNew){el.value='';return openForm(null,null,{title,person:'+',newName:qNew})}else{toast('Who is it for? Type a name.');return qwho.focus()}}
+  const evid=multi()?$('q-event').value:single()?.id||'';busy=true;
+  try{const r={id:db.collection('gifts').doc().id,_p:hidden(pid)};
+    await ref(r).set({title,person:pid,event:event(evid)?evid:'',status:'idea',from:'us',spot:'wrapped',wrapped:false,giver:'',price:0,link:'',notes:'',carried:'',by:uid||'',ts:Date.now()});
+    el.value='';toast(`Added ${title} for ${pname(pid)}`,()=>ref(r).delete().catch(fail))}catch(err){fail(err)}finally{busy=false}
+  el.focus()});
+
+// ---------- actions
+async function archive(e){try{
+  if(e.archived){await db.collection('events').doc(e.id).update({archived:false});return toast(e.name+' is active again')}
+  const ideas=all().filter(g=>g.event===e.id&&(g.status==='idea'||g.status==='tobuy'));
+  for(const g of ideas)await ref(g).update({event:'',carried:e.name,status:'idea'});
+  await db.collection('events').doc(e.id).update({archived:true});
+  toast(`${e.name} archived${ideas.length?', '+ideas.length+(ideas.length===1?' idea kept':' ideas kept'):''}`)}catch(err){fail(err)}}
+async function setHide(id,on){const p=person(id);if(!p||!uid)return;try{
+  await db.collection('people').doc(id).update({hide:{[uid]:on}});
+  const mv=on?S.gifts.filter(g=>g.person===id&&(!g.by||g.by===uid)):S.priv.filter(g=>g.person===id);
+  for(const g of mv){await ref({id:g.id,_p:on}).set(clean(g));await ref(g).delete()}
+  for(const e of S.events){if(on&&e.need?.[id]){await needPriv(e.id,id,true);await needShared(e.id,id,false)}if(!on&&S.prefs?.need?.[e.id]?.[id]){await needShared(e.id,id,true);await needPriv(e.id,id,false)}}
+  toast(on?`Gifts for ${p.name} are now visible only to you`:`Gifts for ${p.name} are shared again`)}catch(e){fail(e)}}
+const closeD=()=>{$('dsheet').hidden=true;dctx=null;modal();restore(opener,true)};
+const saveD=async v=>{const c=dctx;if(!c||!db)return;closeD();try{await db.collection('events').doc(c.e).update({needBy:{[c.p]:v}});toast('Give-by date saved')}catch(e){fail(e)}};
+$('dform').addEventListener('submit',e=>{e.preventDefault();saveD($('d-date').value)});
+// someone else is giving it: ask who, with one-tap names used before
+let octx=null;
+function openO(g,b){opener=grab(b);octx=g.id;$('o-what').textContent=`${g.title}, for ${pname(g.person)}`;fillGivers();const gv=givers();
+  $('o-chips').innerHTML=gv.map(x=>`<button type="button" class="pill" data-a="ogive" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+  $('o-giver').value='';$('osheet').hidden=false;modal();(coarse()&&gv.length?$('o-h'):$('o-giver')).focus()}
+const closeO=()=>{$('osheet').hidden=true;octx=null;modal();restore(opener,true)};
+const saveO=name=>{const g=octx&&find(octx);closeO();if(!g)return;name=name.trim();
+  upd(g,{status:'other',giver:name,wrapped:false,...(!event(g.event)&&single()?{event:single().id}:{})},`${g.title} is from ${name||'someone else'}`)};
+$('oform').addEventListener('submit',e=>{e.preventDefault();saveO($('o-giver').value)});
+const twoTap=(b,fn)=>{if(b.dataset.sure){fn()}else{b.dataset.sure=1;b.textContent='Tap again to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=b.id==='g-del'?'Delete':'Remove'}},3500)}};
+document.addEventListener('click',async e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;keep();render();scrollTo(0,0);return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,g=id&&find(id);
+  if(a==='close')return closeForm();
+  if(a==='dclose')return closeD();
+  if(a==='oclose')return closeO();
+  if(a==='ev'){ui.evs=id?(ui.evs.includes(id)?ui.evs.filter(x=>x!==id):ui.evs.concat(id)):[];ui.filter='all';keep();return render()}
+  if(a==='edit')return g&&(canWrite?openForm(g):toast('View only: '+g.title));
+  if(a==='filter'){ui.filter=b.dataset.v;return render()}
+  if(a==='signout'){await sb.auth.signOut();return location.reload()}
+  if(a==='uninvite'){const{error}=await sb.from('invites').delete().match({household_id:H.id,email:id});if(error)return fail(error);return loadHousehold()}
+  if(a==='ktog'){ui.kh[b.dataset.v]=!ui.kh[b.dataset.v];keep();return render()}
+  if(a==='openev'){ui.open[id]=!ui.open[id];return render()}
+  if(!db||!canWrite)return;
+  if(a==='new')return openForm();
+  if(a==='newfor')return openForm(null,null,{person:id});
+  if(a==='more'){again=true;return $('gform').requestSubmit()}
+  if(a==='dclear')return saveD('');
+  if(a==='unneed'){const pp=person(b.dataset.p),pid=b.dataset.p;try{await setNeed(id,pid,false);toast(`Cleared for ${pp?.name||''}`,()=>setNeed(id,pid,true).catch(fail))}catch(err){fail(err)}return}
+  if(a==='need'){qCommit();let pid=qPid,nm=person(pid)?.name;const ev=event(multi()?$('q-event').value:single()?.id);
+    if(!ev)return toast('Add an occasion first, in Setup.');
+    try{if(!nm){const ex=S.people.find(x=>x.name.toLowerCase()===qNew.toLowerCase());
+        if(ex){pid=ex.id;nm=ex.name}else if(qNew){const r=db.collection('people').doc();nm=qNew;await r.set({name:nm,kid:false});pid=qPid=r.id;qNew=''}else{toast('Who needs a gift? Type a name.');return qwho.focus()}}
+      if(all().some(g=>g.person===pid&&g.event===ev.id&&g.status!=='idea'))return toast(`${nm} already has a gift decided for ${ev.name}`);
+      if(isNeeded(ev,pid))return toast(`${nm} is already marked for ${ev.name}`);
+      await setNeed(ev.id,pid,true);toast(`${nm} needs a gift for ${ev.name}`,()=>setNeed(ev.id,pid,false).catch(fail))}catch(err){fail(err)}return}
+  if(a==='ogive')return saveO(b.dataset.v);
+  if(a==='q'&&g&&b.dataset.v==='other')return openO(g,b);
+  if(a==='gb'){const ev=event(id),pp=person(b.dataset.p);if(!ev||!pp)return;opener=grab(b);dctx={e:id,p:pp.id};$('d-who').textContent=`${pp.name}, ${ev.name}. Applies to all of their gifts for this occasion.`;$('d-date').value=ev.needBy?.[pp.id]||ev.date||'';$('dsheet').hidden=false;modal();(coarse()?$('d-h'):$('d-date')).focus();return}
+  if(a==='q'&&g){const v=b.dataset.v,ev=!event(g.event)&&single()?{event:single().id}:{};
+    return v==='tobuy'?upd(g,{status:'tobuy',...ev},'Marked to buy'):v==='ordered'?upd(g,{status:'ordered',...ev},'Marked ordered'):v==='have'?upd(g,{status:'have',...ev},g.status==='ordered'?'Marked arrived':'Marked as bought'):v==='wrapped'?upd(g,{wrapped:true},'Marked wrapped'):upd(g,{wrapped:false},'Marked not wrapped')}
+  if(a==='del'&&editing)return twoTap(b,async()=>{const old=editing;closeForm();try{await ref(old).delete();toast('Deleted '+old.title,()=>ref(old).set(clean(old)).catch(fail))}catch(err){fail(err)}});
+  if(a==='startx'){const y=today().getFullYear();try{const r=db.collection('events').doc();await r.set({name:'Christmas '+y,kind:'christmas',date:y+'-12-25',archived:false});ui.evs=[r.id];keep()}catch(err){fail(err)}return}
+  if(a==='arch'){const ev=event(id);return ev&&archive(ev)}
+  if(a==='rm')return twoTap(b,async()=>{const c=b.dataset.c,o=(c==='people'?S.people:S.events).find(x=>x.id===id);try{await db.collection(c).doc(id).delete();toast('Removed '+(o?.name||''),()=>db.collection(c).doc(id).set(clean(o)).catch(fail))}catch(err){fail(err)}});
+});
+// Setup: add a person or an occasion with Enter
+view.addEventListener('submit',async e=>{e.preventDefault();if(!db||!canWrite||busy)return;const k=e.target.dataset.form;busy=true;
+  try{if(k==='addp'){const el=$('np-name'),n=el.value.trim();if(!n)return el.focus();
+      if(S.people.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast(n+' is already on your list');
+      await db.collection('people').add({name:n,kid:$('np-kid').checked,...(uid&&$('np-hide').checked?{hide:{[uid]:true}}:{})});
+      el.value='';$('np-kid').checked=false;$('np-hide').checked=false;el.focus();toast('Added '+n)}
+    if(k==='invite'){const el=$('inv-email'),em=el.value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return el.focus();
+      const{error}=await sb.from('invites').upsert({household_id:H.id,email:em,invited_by:uid});if(error)throw error;
+      el.value='';await loadHousehold();toast('Invited '+em)}
+    if(k==='adde'){const el=$('ne-name'),n=el.value.trim();if(!n)return el.focus();
+      await db.collection('events').add({name:n,kind:$('ne-kind').value,date:$('ne-date').value,archived:false});
+      el.value='';$('ne-date').value='';$('ne-kind').value='other';kindTouched=false;el.focus();toast('Added '+n)}
+  }catch(err){fail(err)}finally{busy=false}});
+view.addEventListener('change',e=>{const t=e.target;if(t.id==='ne-kind')kindTouched=true;if(!t.dataset.f||!db)return;
+  if(t.dataset.f==='hide')return setHide(t.dataset.id,t.checked);
+  const v=t.type==='checkbox'?t.checked:t.value.trim();if(t.dataset.f==='name'&&!v)return;
+  db.collection(t.dataset.c).doc(t.dataset.id).update({[t.dataset.f]:v}).then(()=>toast('Saved'),fail)});
+view.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='past-q'){ui.q=t.value;$('past-list').innerHTML=pastList()}
+  // guess the type, and Christmas Day, from the occasion's name
+  if(t.id==='ne-name'&&!kindTouched){const k=/christ|xmas/i.test(t.value)?'christmas':/birth|b-?day/i.test(t.value)?'birthday':'other';$('ne-kind').value=k;
+    if(k==='christmas'&&!$('ne-date').value){const y=(/\b(20\d\d)\b/.exec(t.value)||[])[1]||today().getFullYear();$('ne-date').value=y+'-12-25'}}});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('osheet').hidden)closeO();else if(!$('dsheet').hidden)closeD();else if(!$('sheet').hidden)closeForm();return}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!$('sheet').hidden){e.preventDefault();return $('gform').requestSubmit()}
+  if(e.metaKey||e.ctrlKey||e.altKey||$('app').inert||isField(document.activeElement))return;
+  if(e.key==='n'&&canWrite&&db){e.preventDefault();openForm()}
+  if(e.key==='/'&&!$('quick').hidden){e.preventDefault();$('q-title').focus()}});
+// ---------- storage: the same document calls the app already uses, kept in Supabase
+// One row per document in public.docs, keyed by household, collection and id. Shared collections are
+// people, events and gifts; "u:<user id>" is that person's private collection, which nobody else can read.
+function makeDb(sb,hh,uid){
+  const pc='u:'+uid,cache={people:new Map(),events:new Map(),gifts:new Map(),private:new Map()},subs={};
+  let loaded=false,pending=0;
+  const name=c=>c.startsWith('data/users/')?'private':c,col=c=>c==='private'?pc:c;
+  const emit=c=>(subs[c]||[]).forEach(f=>f({docs:[...cache[c]].map(([id,data])=>({id,data:()=>data})),metadata:{fromCache:false}}));
+  const merge=(a,d)=>{const o={...a};for(const k in d)o[k]=d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])&&o[k]&&typeof o[k]==='object'?merge(o[k],d[k]):d[k];return o};
+  // show the change at once, send it, and put things back if the server refuses
+  const write=async(c,id,next,send)=>{const had=cache[c].has(id),prev=cache[c].get(id);next===undefined?cache[c].delete(id):cache[c].set(id,next);emit(c);pending++;
+    try{const{error}=await send();if(error)throw error}catch(e){had?cache[c].set(id,prev):cache[c].delete(id);emit(c);throw e}finally{pending--}};
+  const key=(c,id)=>({household_id:hh,coll:col(c),id});
+  const doc=(c,id)=>({id,
+    set:data=>write(c,id,data,()=>sb.from('docs').upsert({...key(c,id),data,updated_at:new Date().toISOString()})),
+    update:patch=>{if(!cache[c].has(id))return Promise.reject({code:'invalid_argument'});
+      return write(c,id,merge(cache[c].get(id),patch),()=>sb.rpc('doc_merge',{p_household:hh,p_coll:col(c),p_id:id,p_patch:patch}))},
+    delete:()=>write(c,id,undefined,()=>sb.from('docs').delete().match(key(c,id)))});
+  const newId=()=>crypto.randomUUID().replace(/-/g,'').slice(0,20);
+  async function load(){const rows=[];
+    for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('coll,id,data').eq('household_id',hh).order('coll').order('id').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+    if(pending)return;
+    for(const c in cache)cache[c]=new Map();
+    for(const r of rows){const c=r.coll===pc?'private':r.coll;cache[c]?.set(r.id,r.data)}
+    loaded=true;for(const c in cache)emit(c)}
+  function watch(){
+    sb.channel('docs-'+hh).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'household_id=eq.'+hh},p=>{
+      const r=p.eventType==='DELETE'?p.old:p.new;if(!r||r.household_id!==hh)return;const c=r.coll===pc?'private':r.coll;if(!cache[c]||pending)return;
+      p.eventType==='DELETE'?cache[c].delete(r.id):cache[c].set(r.id,r.data);emit(c)}).subscribe();
+    // live updates are best effort; also refresh when the app comes back to the front, and once a minute
+    const again=()=>{if(document.visibilityState==='visible'&&!pending)load().catch(()=>{})};
+    document.addEventListener('visibilitychange',again);setInterval(again,60000)}
+  return{load,watch,collection:c0=>{const c=name(c0);return{doc:id=>doc(c,id||newId()),add:async d=>{const r=doc(c,newId());await r.set(d);return r},
+    onSnapshot:f=>{(subs[c]??=[]).push(f);if(loaded)emit(c)}}}}}
+
+// ---------- sign-in, household, start
+const CFG=window.GT_CONFIG||{};let sb=null,H=null,me='',booted=false;
+const gate=h=>{document.body.classList.toggle('gated',!!h);$('gate').innerHTML=h||'';$('gate').hidden=!h};
+const gateMsg=t=>gate(`<div class="empty"><p>${esc(t)}</p></div>`);
+const gateSignIn=()=>gate(`<form class="empty" data-form="signin"><h2>Sign in</h2><p>Enter your email and we will send you a link. Open it on this device to sign in.</p>
+  <label class="f"><span>Email</span><input type="email" id="si-email" required autocomplete="email" enterkeyhint="go"></label><button class="btn">Email me a sign-in link</button><p class="note" id="si-note"></p></form>`);
+const gateHousehold=()=>gate(`<form class="empty" data-form="newhh"><h2>Set up your household</h2><p>A household is the group that shares one gift list. You can invite others once it exists.</p>
+  <label class="f"><span>Household name</span><input type="text" id="hh-name" required placeholder="Our family" autocapitalize="words" enterkeyhint="go"></label><button class="btn">Create household</button>
+  <p class="note">Were you invited? Sign in with the email address the invitation was sent to. You are signed in as ${esc(me)}. <button type="button" class="pill" data-a="signout">Sign out</button></p></form>`);
+$('gate').addEventListener('click',async e=>{if(e.target.closest('[data-a=signout]')){e.stopPropagation();await sb.auth.signOut();location.reload()}});
+$('gate').addEventListener('submit',async e=>{e.preventDefault();const k=e.target.dataset.form,btn=e.target.querySelector('button.btn');btn.disabled=true;
+  try{if(k==='signin'){const email=$('si-email').value.trim();
+      const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+      $('si-note').textContent=error?'Could not send the link: '+error.message:'Check '+email+' for the sign-in link. It can take a minute to arrive.'}
+    if(k==='newhh'){const{error}=await sb.rpc('create_household',{p_name:$('hh-name').value.trim()});if(error)throw error;booted=false;return boot()}
+  }catch(err){console.error(err);toast('That did not work: '+(err.message||'please try again'))}finally{if(btn.isConnected)btn.disabled=false}});
+async function loadHousehold(){const[m,i,h]=await Promise.all([sb.from('members').select('user_id,email,role').eq('household_id',H.id),sb.from('invites').select('email').eq('household_id',H.id),sb.from('households').select('name').eq('id',H.id).maybeSingle()]);
+  H.members=m.data||[];H.invites=i.data||[];H.name=h.data?.name||H.name;render()}
+function sub(col,key,priv){col.onSnapshot(s=>{if(priv)S.prefs=s.docs.find(d=>d.id==='_prefs')?.data()||null;S[key]=s.docs.map(d=>({...d.data(),id:d.id,...(priv?{_p:true}:{})})).filter(x=>key==='people'||key==='events'?x.name!=null:x.title!=null);
+    if(!document.body.classList.contains('gated'))render()})}
+async function boot(){if(booted)return;booted=true;
+  try{const{data:{session}}=await sb.auth.getSession();if(!session){booted=false;return gateSignIn()}
+    uid=session.user.id;me=session.user.email||'';gateMsg('Loading your gifts…');
+    await sb.rpc('accept_invites');
+    const{data:ms,error}=await sb.from('members').select('household_id').eq('user_id',uid);if(error)throw error;
+    if(!ms.length)return gateHousehold();
+    let want='';try{want=localStorage.getItem('gt-hh')||''}catch(e){}
+    H={id:(ms.find(m=>m.household_id===want)||ms[0]).household_id,name:'',members:[],invites:[]};
+    try{localStorage.setItem('gt-hh',H.id)}catch(e){}
+    const d=makeDb(sb,H.id,uid);await d.load();db=d;
+    sub(db.collection('people'),'people');sub(db.collection('events'),'events');sub(db.collection('gifts'),'gifts');sub(db.collection('data/users/'+uid),'priv',true);
+    gate('');render();d.watch();loadHousehold();
+    if(location.hash.includes('access_token')||location.search.includes('code='))history.replaceState(null,'',location.pathname)
+  }catch(err){console.error(err);booted=false;gateMsg('Could not load your gifts ('+(err.message||'unknown error')+'). Check your connection and reload the page.')}}
+function start(){
+  if(!CFG.supabaseUrl||!CFG.supabaseAnonKey||!window.supabase)return gateMsg('This app is not connected to its database yet. The Supabase project URL and anon key go in config.js.');
+  sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')setTimeout(boot,0)});
+  boot()}
+start();
+}
+</script>
+</body>
+</html>
