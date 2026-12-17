@@ -79,7 +79,9 @@ nav button{flex:1;max-width:160px;background:none;border:0;color:#fff;opacity:.7
 nav button[aria-current=true]{opacity:1;border-top-color:var(--gold)}
 nav #fab{flex:none;opacity:1;align-self:center;min-height:46px;margin:0 4px;padding:0 16px;border:0;border-radius:24px;background:var(--red);color:light-dark(#fff,#1a0a0d);font-weight:800;font-size:15px;white-space:nowrap}
 .scroll{overflow-x:auto}
-.kids{display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);align-items:start}
+.kids{display:grid;gap:0 10px;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr)}
+.kids>.kid{display:grid;grid-template-rows:subgrid;align-content:start}
+.kids>.kid>ul{margin-bottom:0}
 .kid{background:var(--card);border-radius:14px;padding:12px}
 .kid h2{margin:0}
 .kid.wide{margin-top:10px}
@@ -333,7 +335,7 @@ function vKids(){const kids=people().filter(p=>p.kid);
   const stat=k=>{const m=gs.filter(g=>g.person===k.id);return{k,m,n:m.filter(own).length,sp:m.filter(own).reduce((s,g)=>s+(+g.price||0),0)}};
   // the shared gifts get a full-width card under the columns, so the kids stay side by side
   const grp=stat(KIDS),d=kids.map(stat),bars=grp.m.length?d.concat(grp):d;
-  const card=(x,wide)=>`<section class="kid${wide?' wide':''}"${wide?' data-k="group"':''}><h2>${esc(x.k.name)}${canWrite?`<button class="pill add" data-a="newfor" data-id="${esc(x.k.id)}" aria-label="Add a gift for ${esc(x.k.name)}">+ Add</button>`:''}</h2>${pairs.some(q=>q.p===x.k.id)?'<p class="lock">Needs a gift</p>':''}${secs.map(([t,f])=>{const l=x.m.filter(f);return wide&&!l.length?'':`<h3>${t} <small>${l.length}</small></h3><ul>${l.map(g=>`<li><button data-a="edit" data-id="${esc(g.id)}">${esc(g.title)}<small>${[multi()?esc(event(g.event)?.name||''):'',g.status==='other'?esc(g.giver||''):'',g.status==='tobuy'?'to buy':'',g.status==='ordered'?'on the way':'',cat(g)==='wrap'?'to wrap':'',esc(money(+g.price)),g._p?'only you':''].filter(Boolean).join(' · ')}</small></button></li>`).join('')||'<li class="note">None</li>'}</ul>`}).join('')||(wide?'<p class="note">Nothing shared yet. Use “+ Add” for a gift that is for all the kids together.</p>':'')}</section>`;
+  const card=(x,wide)=>`<section class="kid${wide?' wide':''}"${wide?' data-k="group"':` style="grid-row:span ${1+2*secs.length}"`}><div><h2>${esc(x.k.name)}${canWrite?`<button class="pill add" data-a="newfor" data-id="${esc(x.k.id)}" aria-label="Add a gift for ${esc(x.k.name)}">+ Add</button>`:''}</h2>${pairs.some(q=>q.p===x.k.id)?'<p class="lock">Needs a gift</p>':''}</div>${secs.map(([t,f])=>{const l=x.m.filter(f);return wide&&!l.length?'':`<h3>${t} <small>${l.length}</small></h3><ul>${l.map(g=>`<li><button data-a="edit" data-id="${esc(g.id)}">${esc(g.title)}<small>${[multi()?esc(event(g.event)?.name||''):'',g.status==='other'?esc(g.giver||''):'',g.status==='tobuy'?'to buy':'',g.status==='ordered'?'on the way':'',cat(g)==='wrap'?'to wrap':'',esc(money(+g.price)),g._p?'only you':''].filter(Boolean).join(' · ')}</small></button></li>`).join('')||'<li class="note">None</li>'}</ul>`}).join('')||(wide?'<p class="note">Nothing shared yet. Use “+ Add” for a gift that is for all the kids together.</p>':'')}</section>`;
   const mn=Math.max(1,...bars.map(x=>x.n)),ms=Math.max(1,...bars.map(x=>x.sp));
   return `<section data-k="bars"><h2>Bought so far</h2><div class="bars">${bars.map(x=>`<div class="bar"><span>${esc(x.k.name)}</span><i style="width:${x.n/mn*100}%"></i><b>${x.n} ${x.n===1?'gift':'gifts'}</b></div><div class="bar"><span></span><i class="g" style="width:${x.sp/ms*100}%"></i><b>${esc(money(x.sp)||'$0')}</b></div>`).join('')}</div></section>
   <div class="tog" data-k="tog"><span class="note">Also show</span>${[['ideas','Ideas'],['others','Gifts from others']].map(([k,l])=>`<button class="pill" data-a="ktog" data-v="${k}" aria-pressed="${!ui.kh[k]}">${l}</button>`).join('')}</div>
