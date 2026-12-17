@@ -114,6 +114,11 @@ $$;
 revoke execute on function public.create_household(text), public.accept_invites(), public.doc_merge(uuid, text, text, jsonb), public.is_member(uuid) from public, anon;
 grant execute on function public.create_household(text), public.accept_invites(), public.doc_merge(uuid, text, text, jsonb), public.is_member(uuid) to authenticated;
 
+-- Table access for signed-in users. The row level security rules above decide which rows.
+grant select on public.households, public.members to authenticated;
+grant select, insert, update, delete on public.invites, public.docs to authenticated;
+revoke all on public.households, public.members, public.invites, public.docs from anon;
+
 -- Live updates between devices.
 do $$ begin
   alter publication supabase_realtime add table public.docs;
