@@ -362,6 +362,7 @@ function vSetup(){const dis=canWrite?'':'disabled',hd=uid&&canWrite?'':'disabled
   <div data-k="hhm">${(H.members||[]).map(m=>`<div class="set pp"><span>${esc(m.email||'Member')}${m.user_id===uid?' (you)':''}</span><span class="tag">${m.role==='owner'?'Owner':'Member'}</span></div>`).join('')}${(H.invites||[]).map(i=>`<div class="set pp"><span>${esc(i.email)}</span><button class="pill" data-a="uninvite" data-id="${esc(i.email)}">Cancel invite</button><div class="acts"><span class="note">Invited. They join when they sign in with this email.</span></div></div>`).join('')}</div>
   <form class="set pp" data-k="invite" data-form="invite" autocomplete="off"><input type="email" id="inv-email" aria-label="Email to invite" placeholder="Invite someone by email" enterkeyhint="done"><button class="pill go">Invite</button></form>
   <p class="note" data-k="hhn">Invited people see everything here except gifts for people someone has hidden. Send them this page's address; no email is sent for you.</p>
+  <form class="set pp" data-k="setpw" data-form="setpw"><input type="password" id="pw-new" aria-label="New password" placeholder="Set or change your password" autocomplete="new-password" minlength="8" enterkeyhint="done"><button class="pill go">Save</button><div class="acts"><span class="note">With a password you can sign in on any device without waiting for an email.</span></div></form>
   <div data-k="out"><button class="pill" data-a="signout">Sign out</button> <span class="note">${esc(me||'')}</span></div>`:'';
   return hh+`<h2 data-k="hp">People</h2>
   <form class="set pp" data-k="addp" data-form="addp" autocomplete="off"><input type="text" id="np-name" aria-label="New person's name" placeholder="Add a person, then Enter" autocapitalize="words" enterkeyhint="done" ${dis}><button class="pill go" ${dis}>Add</button><div class="acts"><label class="ck"><input type="checkbox" id="np-kid" ${dis}> Kid</label><label class="ck"><input type="checkbox" id="np-hide" ${hd}> Hide gifts from others</label></div></form>
@@ -548,6 +549,8 @@ view.addEventListener('submit',async e=>{e.preventDefault();if(!db||!canWrite||b
       if(S.people.some(p=>p.name.toLowerCase()===n.toLowerCase()))return toast(n+' is already on your list');
       await db.collection('people').add({name:n,kid:$('np-kid').checked,...(uid&&$('np-hide').checked?{hide:{[uid]:true}}:{})});
       el.value='';$('np-kid').checked=false;$('np-hide').checked=false;el.focus();toast('Added '+n)}
+    if(k==='setpw'){const el=$('pw-new');if(el.value.length<8){toast('Use at least 8 characters');return el.focus()}
+      const{error}=await sb.auth.updateUser({password:el.value});if(error)return toast('Could not save the password: '+error.message);el.value='';return toast('Password saved')}
     if(k==='invite'){const el=$('inv-email'),em=el.value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return el.focus();
       const{error}=await sb.from('invites').upsert({household_id:H.id,email:em,invited_by:uid});if(error)throw error;
       el.value='';await loadHousehold();toast('Invited '+em)}
@@ -609,14 +612,16 @@ function makeDb(sb,hh,uid){
 const CFG=window.GT_CONFIG||{};let sb=null,H=null,me='',booted=false;
 const gate=h=>{document.body.classList.toggle('gated',!!h);$('gate').innerHTML=h||'';$('gate').hidden=!h};
 const gateMsg=t=>gate(`<div class="empty"><p>${esc(t)}</p></div>`);
-const gateSignIn=()=>gate(`<form class="empty" data-form="signin"><h2>Sign in</h2><p>Enter your email and we will send you a link. Open it on this device to sign in.</p>
-  <label class="f"><span>Email</span><input type="email" id="si-email" required autocomplete="email" enterkeyhint="go"></label><button class="btn">Email me a sign-in link</button><p class="note" id="si-note"></p></form>`);
+const gateSignIn=()=>gate(`<form class="empty" data-form="signin"><h2>Sign in</h2><p>Enter your email and password. No password yet? Leave it blank and we will email you a sign-in link to open on this device.</p>
+  <label class="f"><span>Email</span><input type="email" id="si-email" required autocomplete="email" enterkeyhint="next"></label>
+  <label class="f"><span>Password (optional)</span><input type="password" id="si-pw" autocomplete="current-password" enterkeyhint="go"></label><button class="btn">Sign in</button><p class="note" id="si-note"></p></form>`);
 const gateHousehold=()=>gate(`<form class="empty" data-form="newhh"><h2>Set up your household</h2><p>A household is the group that shares one gift list. You can invite others once it exists.</p>
   <label class="f"><span>Household name</span><input type="text" id="hh-name" required placeholder="Our family" autocapitalize="words" enterkeyhint="go"></label><button class="btn">Create household</button>
   <p class="note">Were you invited? Sign in with the email address the invitation was sent to. You are signed in as ${esc(me)}. <button type="button" class="pill" data-a="signout">Sign out</button></p></form>`);
 $('gate').addEventListener('click',async e=>{if(e.target.closest('[data-a=signout]')){e.stopPropagation();await sb.auth.signOut();location.reload()}});
 $('gate').addEventListener('submit',async e=>{e.preventDefault();const k=e.target.dataset.form,btn=e.target.querySelector('button.btn');btn.disabled=true;
-  try{if(k==='signin'){const email=$('si-email').value.trim();
+  try{if(k==='signin'){const email=$('si-email').value.trim(),pw=$('si-pw').value;
+      if(pw){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)$('si-note').textContent='Could not sign in: '+error.message;return}
       const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
       $('si-note').textContent=error?'Could not send the link: '+error.message:'Check '+email+' for the sign-in link. It can take a minute to arrive.'}
     if(k==='newhh'){const{error}=await sb.rpc('create_household',{p_name:$('hh-name').value.trim()});if(error)throw error;booted=false;return boot()}
