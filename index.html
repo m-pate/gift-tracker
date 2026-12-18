@@ -357,11 +357,11 @@ function vKids(){const kids=people().filter(p=>p.kid);
   <div class="scroll" data-k="kids"><div class="kids">${d.map(x=>card(x)).join('')}</div></div>
   ${card(grp,true)}`}
 
-function vDates(){const gs=scope().filter(g=>g.status!=='other'&&event(g.event)),by={},pb={};
+function vDates(){const gs=scope().filter(g=>g.status!=='other'&&g.status!=='idea'&&event(g.event)),by={},pb={};
   gs.forEach(g=>(by[needBy(g)||'zz']??=[]).push(g));
   needPairs().forEach(x=>{const e=event(x.e);(pb[e.needBy?.[x.p]||e.date||'zz']??=[]).push(x)});
   const keys=[...new Set(Object.keys(by).concat(Object.keys(pb)))].sort();
-  if(!keys.length)return `<div class="empty" data-k="empty"><p>Give-by dates show here once gifts have an occasion. Set a date per person from the Gifts tab.</p></div>`;
+  if(!keys.length)return `<div class="empty" data-k="empty"><p>Gifts you have decided on show here by give-by date. Ideas stay on the Gifts tab. Set a date per person from the Gifts tab.</p></div>`;
   return keys.map(k=>{const n=days(k),open=(by[k]||[]).filter(g=>cat(g)!=='ready').length+(pb[k]||[]).length;
     return `<section data-k="d-${k}"><div class="date"><b>${k==='zz'?'No date':esc(fd(k))}</b><span class="${n!=null&&n<=3?'soon':''}">${esc(rel(n))}</span><span class="note">${open?open+' not ready':'all ready'}</span></div>${byPerson(by[k]||[],multi(),false,pb[k]||[])}</section>`}).join('')}
 
