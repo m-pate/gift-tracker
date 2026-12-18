@@ -48,8 +48,8 @@ main{padding:14px max(5vw,16px)}
 .stats span{font-size:13px;color:var(--dim)}
 .stats button[aria-pressed=true]{border-color:var(--red)}
 .stats button[aria-pressed=true] b{color:var(--red)}
-@media(max-width:640px){.stats{display:flex;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none}
-  .stats button{flex:none;display:flex;align-items:baseline;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;white-space:nowrap}.stats b{font-size:18px}.stats span{font-size:14px}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  .stats button{min-height:40px;padding:3px 1px;border-radius:10px;line-height:1.05}.stats b{font-size:17px}.stats span{font-size:12px;white-space:nowrap}}
 h2{font:400 24px/1.1 "DM Serif Display",Georgia,serif;margin:22px 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 h2 small,h3 small{font:400 14px "Nunito Sans",sans-serif;color:var(--dim)}
 h2 .add{margin-left:auto;font:600 14px "Nunito Sans",sans-serif;min-height:36px;padding:4px 12px;align-self:center}
@@ -311,7 +311,7 @@ function patch(root,html){const t=document.createElement('template');t.innerHTML
 // ---------- views
 const ST={idea:'Idea',buy:'To buy',way:'On the way',wrap:'To wrap',others:'Someone else'};
 function meta(g,showEv){const a=[],c=cat(g);
-  a.push(`<span class="st s-${c}"><i></i>${ST[c]||(g.wrapped?'Ready, wrapped':stocking(g)?'Ready, in stocking':'Ready, stays unwrapped')}</span>`);
+  a.push(`<span class="st s-${c}"><i></i>${ST[c]||(g.wrapped?'Ready, wrapped':stocking(g)?'Ready, for stocking':'Ready, stays unwrapped')}</span>`);
   if(g.status==='other')a.push('from '+esc(g.giver||'someone else'));
   else if(person(g.person)?.kid||g.from==='santa')a.push(g.from==='santa'?santa(g):'From us');
   if(g.price)a.push(esc(money(+g.price)));
