@@ -62,7 +62,13 @@ ul{list-style:none;margin:0;padding:0}
 .row.idea .rt b{font-weight:400;font-style:italic}
 .row.other .rt b{font-weight:400}
 .row.idea .ra{gap:4px}.row.idea .pill{padding:6px 8px;font-size:13px}
-@media(max-width:640px){.row.idea{flex-wrap:wrap;gap:0 8px;padding-bottom:8px}.row.idea .rt{flex:1 1 100%;min-height:36px;padding-bottom:4px}.row.idea .ra{flex:1 1 100%}.row.idea .ra .pill{flex:1 1 auto}}
+.st{display:inline-flex;align-items:center;gap:5px;font-weight:700;margin-right:7px;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.s-idea{color:var(--dim)}.s-buy{color:light-dark(#a84f08,#f0a04b)}.s-way{color:light-dark(#1d4ed8,#8ab4ff)}.s-wrap{color:light-dark(#7c3aed,#c4a5ff)}.s-ready,.s-others{color:var(--ok)}
+.pill.act{border-radius:10px}
+.pill.undo{border:0;background:none;color:var(--dim);text-decoration:underline;font-size:13px}
+.lbl{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+@media(max-width:640px){.row:is(.idea,.buy){flex-wrap:wrap;gap:0 8px;padding-bottom:8px}.row:is(.idea,.buy) .rt{flex:1 1 100%;min-height:36px;padding-bottom:4px}.row:is(.idea,.buy) .ra{flex:1 1 100%}.row:is(.idea,.buy) .ra .pill{flex:1 1 auto}}
 .ra{display:flex;gap:6px;flex:none;align-items:center}
 .pill{border:1.5px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 11px;min-height:40px;font-size:14px;font-weight:600;white-space:nowrap}
 .pill.go{border-color:var(--red);color:var(--red)}
@@ -303,7 +309,9 @@ function patch(root,html){const t=document.createElement('template');t.innerHTML
   old.forEach(c=>c.remove());return held}
 
 // ---------- views
-function meta(g,showEv){const a=[];
+const ST={idea:'Idea',buy:'To buy',way:'On the way',wrap:'To wrap',others:'Someone else'};
+function meta(g,showEv){const a=[],c=cat(g);
+  a.push(`<span class="st s-${c}"><i></i>${ST[c]||(g.wrapped?'Ready, wrapped':stocking(g)?'Ready, in stocking':'Ready, stays unwrapped')}</span>`);
   if(g.status==='other')a.push('from '+esc(g.giver||'someone else'));
   else if(person(g.person)?.kid||g.from==='santa')a.push(g.from==='santa'?santa(g):'From us');
   if(g.price)a.push(esc(money(+g.price)));
@@ -311,11 +319,11 @@ function meta(g,showEv){const a=[];
   if(!event(g.event)&&g.status==='idea')a.push(g.carried?'saved from '+esc(g.carried):'saved idea');
   if(g._p)a.push('<span class="lock">only you</span>');
   if(g.notes)a.push(esc(g.notes));
-  return a.join(' · ')}
-function acts(g){const c=cat(g),b=(v,t,k='go')=>`<button class="pill ${k}" data-a="q" data-v="${v}" data-id="${esc(g.id)}">${t}</button>`;
-  if(!canWrite)return `<span class="tag">${{idea:'Idea',buy:'To buy',way:'Ordered',wrap:'To wrap',ready:'Ready',others:''}[c]}</span>`;
-  return c==='idea'?b('tobuy','To buy')+b('ordered','Ordered')+b('have','Got it')+b('other','Someone else'):c==='buy'?b('ordered','Ordered')+b('have','Got it'):c==='way'?b('have','Arrived'):c==='wrap'?b('wrapped','Wrapped'):c==='ready'?(g.wrapped?b('unwrap','Wrapped','done'):`<span class="tag">${stocking(g)?'In stocking':'Stays unwrapped'}</span>`):''}
-const row=(g,showEv)=>`<li class="row ${g.status==='idea'?'idea':g.status==='other'?'other':''}"><button class="rt" data-a="edit" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${meta(g,showEv)}</small></button><div class="ra">${/^https:\/\//.test(g.link||'')?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Link</a>`:''}${acts(g)}</div></li>`;
+  return a[0]+a.slice(1).join(' · ')}
+function acts(g){const c=cat(g),b=(v,t,k='go act')=>`<button class="pill ${k}" data-a="q" data-v="${v}" data-id="${esc(g.id)}">${t}</button>`;
+  if(!canWrite)return '';
+  return c==='idea'?'<span class="lbl">Mark</span>'+b('tobuy','To buy')+b('ordered','Ordered')+b('have','Got it')+b('other','Someone else'):c==='buy'?b('ordered','Mark ordered')+b('have','Mark got it'):c==='way'?b('have','Mark arrived'):c==='wrap'?b('wrapped','Mark wrapped'):c==='ready'&&g.wrapped?b('unwrap','Unwrap','undo'):''}
+const row=(g,showEv)=>`<li class="row ${g.status==='idea'?'idea':g.status==='other'?'other':g.status==='tobuy'?'buy':''}"><button class="rt" data-a="edit" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${meta(g,showEv)}</small></button><div class="ra">${/^https:\/\//.test(g.link||'')?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Link</a>`:''}${acts(g)}</div></li>`;
 const order={buy:0,wrap:1,way:2,ready:3,idea:4,others:5};
 const sortG=a=>a.sort((x,y)=>order[cat(x)]-order[cat(y)]||x.title.localeCompare(y.title));
 const gbs=(p,gs,np)=>{if(!p.id)return '';const evs=[...new Set(gs.map(g=>g.event).concat(np.map(x=>x.e)))].map(event).filter(Boolean);if(!evs.length)return '';
